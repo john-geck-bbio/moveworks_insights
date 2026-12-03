@@ -1,0 +1,467 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+  .kg { display: flex; flex-direction: column; gap: var(--cds-gap-xl); color: var(--color-fg); font-family: var(--font-anthropic-sans); font-size: var(--cds-font-size-body); }
+  .kg h1 { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; text-wrap: balance; }
+  .kg h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; text-wrap: balance; }
+  .kg p { margin: 0; }
+  .kg-head { display: flex; flex-direction: column; gap: var(--cds-gap-sm); }
+  .kg-lede { max-width: 68ch; line-height: 1.5; }
+  .kg-muted { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); line-height: 1.45; max-width: 76ch; }
+  .kg b[data-draw] { font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
+  .kg-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--cds-gap-md); }
+  .kg-tile { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: flex; flex-direction: column; gap: var(--cds-gap-xs); min-width: 0; }
+  .kg-tile-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .kg-tile-num { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .kg-tile-note { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.4; }
+  .kg-section { display: flex; flex-direction: column; gap: var(--cds-gap-md); min-width: 0; }
+  .kg-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--cds-gap-xl); }
+  .kg-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs) var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+  .kg-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .kg-sw { width: 10px; height: 10px; border-radius: 2px; display: inline-block; flex: none; background: var(--cds-chart-muted); }
+  .kg-chart { position: relative; min-height: 260px; }
+  .kg-chart svg { display: block; width: 100%; }
+  .kg-chart svg text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); font-family: var(--font-anthropic-sans); }
+  .kg-bars { position: relative; min-height: 330px; display: flex; flex-direction: column; gap: 6px; }
+  .kg-bar-row { display: grid; grid-template-columns: minmax(78px, 8.5rem) minmax(0, 1fr) 3.4rem; gap: var(--cds-gap-sm); align-items: center; font-size: var(--cds-font-size-caption); }
+  .kg-bar-label { overflow-wrap: anywhere; }
+  .kg-bar-track { min-width: 0; }
+  .kg-bar-fill { display: flex; gap: 2px; height: 18px; min-width: 6px; }
+  .kg-seg { min-width: 2px; }
+  .kg-seg:first-child { border-radius: 4px 0 0 4px; }
+  .kg-seg:last-child { border-radius: 0 4px 4px 0; }
+  .kg-bar-val { text-align: right; font-variant-numeric: tabular-nums; color: var(--color-fg-muted); }
+  .kg-bar-head { color: var(--color-fg-muted); }
+  .kg-tip { position: absolute; z-index: 5; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-sm); font-size: var(--cds-font-size-caption); max-width: 240px; display: flex; flex-direction: column; gap: 2px; }
+  .kg-tip strong { font-weight: var(--cds-font-weight-medium); }
+  .kg-tip span { color: var(--cds-text-secondary); font-variant-numeric: tabular-nums; }
+  .kg-controls { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); }
+  .kg-scroll { overflow: auto; max-height: 520px; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); min-height: 120px; }
+  .kg-scroll-plain { max-height: none; }
+  .kg table { border-collapse: collapse; width: 100%; font-size: var(--cds-font-size-caption); }
+  .kg th { position: sticky; top: 0; background: var(--color-panel); text-align: left; font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); padding: var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+  .kg td { padding: var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); vertical-align: top; line-height: 1.4; }
+  .kg tr:last-child td { border-bottom: 0; }
+  .kg .kg-n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .kg .kg-q { min-width: 260px; max-width: 460px; overflow-wrap: anywhere; }
+  .kg .kg-doc { min-width: 220px; max-width: 420px; overflow-wrap: anywhere; }
+  .kg .kg-nowrap { white-space: nowrap; }
+  .kg td a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+  .kg td a:focus-visible, .kg select:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+  .kg-pill { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .kg-empty { padding: var(--cds-pad-lg); color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+  .kg details { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); line-height: 1.5; }
+  .kg details summary { cursor: pointer; color: var(--color-fg); }
+  .kg details dl { margin: var(--cds-gap-sm) 0 0; display: grid; gap: var(--cds-gap-sm); max-width: 76ch; }
+  .kg details dt { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+  .kg details dd { margin: 0; }
+</style>
+
+<div class="kg">
+  <header class="kg-head" id="overview">
+    <h1 id="title">Moveworks Knowledge Gaps</h1>
+    <p class="kg-lede">From <b class="dash-skeleton" data-draw="day" data-source="summary" data-field="period_start" data-row="0">—</b> to <b class="dash-skeleton" data-draw="day" data-source="summary" data-field="period_end" data-row="0">—</b>, employees asked the assistant <b class="dash-skeleton" data-draw="num" data-source="summary" data-field="questions" data-row="0">—</b> knowledge questions. <b class="dash-skeleton" data-draw="num" data-source="summary" data-field="gap_pct" data-row="0">—</b>% of them got no usable answer, and only <b class="dash-skeleton" data-draw="num" data-source="summary" data-field="snow_share_of_answered_pct" data-row="0">—</b>% of the answered ones cited a ServiceNow KB article. The rest were answered from SharePoint alone.</p>
+    <p class="kg-muted">A knowledge question is a typed message where the assistant cited a document, or searched for one and found nothing while no other skill handled the request.</p>
+  </header>
+
+  <section class="kg-tiles" id="tiles" aria-label="Headline figures for the export period">
+    <div class="kg-tile" id="tile-questions">
+      <span class="kg-tile-label">Knowledge questions</span>
+      <span class="kg-tile-num"><span class="dash-skeleton" data-draw="num" data-source="summary" data-field="questions" data-row="0">—</span></span>
+      <span class="kg-tile-note">of <span class="dash-skeleton" data-draw="num" data-source="summary" data-field="free_form" data-row="0">—</span> typed messages in the export</span>
+    </div>
+    <div class="kg-tile" id="tile-answered">
+      <span class="kg-tile-label">Answered with a cited source</span>
+      <span class="kg-tile-num"><span class="dash-skeleton" data-draw="num" data-source="summary" data-field="answered_pct" data-row="0">—</span>%</span>
+      <span class="kg-tile-note"><span class="dash-skeleton" data-draw="num" data-source="summary" data-field="answered" data-row="0">—</span> questions</span>
+    </div>
+    <div class="kg-tile" id="tile-gaps">
+      <span class="kg-tile-label">No usable answer</span>
+      <span class="kg-tile-num"><span class="dash-skeleton" data-draw="num" data-source="summary" data-field="gap_pct" data-row="0">—</span>%</span>
+      <span class="kg-tile-note"><span class="dash-skeleton" data-draw="num" data-source="summary" data-field="no_article" data-row="0">—</span> with no article found, <span class="dash-skeleton" data-draw="num" data-source="summary" data-field="weak" data-row="0">—</span> with a weak answer</span>
+    </div>
+    <div class="kg-tile" id="tile-snow">
+      <span class="kg-tile-label">Answers citing ServiceNow KB</span>
+      <span class="kg-tile-num"><span class="dash-skeleton" data-draw="num" data-source="summary" data-field="snow_share_of_answered_pct" data-row="0">—</span>%</span>
+      <span class="kg-tile-note"><span class="dash-skeleton" data-draw="num" data-source="summary" data-field="kb_articles_cited" data-row="0">—</span> KB articles cited, against <span class="dash-skeleton" data-draw="num" data-source="summary" data-field="sharepoint_docs_cited" data-row="0">—</span> SharePoint documents</span>
+    </div>
+    <div class="kg-tile" id="tile-escalated">
+      <span class="kg-tile-label">Answered, then escalated anyway</span>
+      <span class="kg-tile-num"><span class="dash-skeleton" data-draw="num" data-source="summary" data-field="answered_escalated_pct" data-row="0">—</span>%</span>
+      <span class="kg-tile-note"><span class="dash-skeleton" data-draw="num" data-source="summary" data-field="answered_escalated" data-row="0">—</span> answered questions went on to a handoff, live agent or ticket</span>
+    </div>
+  </section>
+
+  <div class="kg-pair">
+    <section class="kg-section" id="weekly">
+      <h2 id="weekly-heading">How each week's questions were answered</h2>
+      <div class="kg-legend" aria-hidden="true">
+        <span><i class="kg-sw" data-k="0"></i>ServiceNow KB</span>
+        <span><i class="kg-sw" data-k="1"></i>SharePoint only</span>
+        <span><i class="kg-sw" data-k="2"></i>Weak answer</span>
+        <span><i class="kg-sw" data-k="3"></i>No article found</span>
+      </div>
+      <div class="kg-chart dash-skeleton" id="weekly-chart" data-draw="weekly" data-source="weekly"></div>
+      <p class="kg-muted">Share of each week's knowledge questions, by week starting Monday. The first and last weeks of the export are partial.</p>
+    </section>
+
+    <section class="kg-section" id="domains">
+      <h2 id="domains-heading">Where the questions come from, and which source answers them</h2>
+      <div class="kg-legend" aria-hidden="true">
+        <span><i class="kg-sw" data-k="0"></i>ServiceNow KB</span>
+        <span><i class="kg-sw" data-k="1"></i>SharePoint only</span>
+        <span><i class="kg-sw" data-k="2"></i>Weak answer</span>
+        <span><i class="kg-sw" data-k="3"></i>No article found</span>
+      </div>
+      <div class="kg-bars dash-skeleton" id="domains-chart" data-draw="domains" data-source="domains"></div>
+      <p class="kg-muted">Bar length is the number of knowledge questions in each Moveworks conversation domain. The figure at the right is the share with no usable answer. Unclassified conversations include messages typed to a live agent, which inflate their gap count.</p>
+    </section>
+  </div>
+
+  <section class="kg-section" id="topics">
+    <h2 id="topics-heading">Topics with the most unanswered questions</h2>
+    <p class="kg-muted">Moveworks tags topics per conversation, so a question can count under more than one topic. Topics named "Other" are Moveworks catch-alls; read their questions in the backlog below to find the real subject.</p>
+    <div class="kg-scroll kg-scroll-plain">
+      <table id="topics-table" data-source="topics" data-row-key="topic">
+        <thead><tr>
+          <th data-field="topic">Topic</th>
+          <th class="kg-n" data-field="questions">Questions</th>
+          <th class="kg-n" data-field="snow_kb">ServiceNow KB</th>
+          <th class="kg-n" data-field="sharepoint_only">SharePoint only</th>
+          <th class="kg-n" data-field="weak">Weak answer</th>
+          <th class="kg-n" data-field="no_article">No article</th>
+          <th class="kg-n" data-field="gap_pct">Gap rate</th>
+        </tr></thead>
+        <tbody data-draw="topics-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="kg-section" id="backlog">
+    <h2 id="backlog-heading">Article backlog: questions the assistant could not answer</h2>
+    <p class="kg-muted">Each row is a candidate for a new or improved ServiceNow KB article. "No article found" means search returned nothing. "Weak answer" means documents were cited but the reply said it could not find the answer.</p>
+    <div class="kg-controls">
+      <select class="dash-select" id="backlog-domain" data-draw="domain-filter" data-source="domains" aria-label="Domain"></select>
+      <select class="dash-select" id="backlog-outcome" aria-label="Outcome">
+        <option value="">All outcomes</option>
+        <option value="No article found">No article found</option>
+        <option value="Weak answer">Weak answer</option>
+      </select>
+    </div>
+    <div class="kg-scroll">
+      <table id="backlog-table" data-source="gaps" data-row-key="id">
+        <thead><tr>
+          <th data-field="date">Date</th>
+          <th data-field="question">Question</th>
+          <th data-field="domain">Domain</th>
+          <th data-field="topics">Topics</th>
+          <th data-field="outcome">Outcome</th>
+          <th data-field="form_offered">Form offered</th>
+          <th data-field="escalated">Escalated</th>
+          <th data-field="department">Asker's department</th>
+        </tr></thead>
+        <tbody data-draw="backlog-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="kg-section" id="content">
+    <h2 id="content-heading">Documents the assistant leans on</h2>
+    <p class="kg-muted">The most cited documents behind knowledge answers. A high escalation share marks an article that gets cited but does not settle the request, which makes it a candidate for a rewrite. SharePoint documents that carry many answers are candidates to bring into the ServiceNow KB.</p>
+    <div class="kg-controls">
+      <select class="dash-select" id="content-source" aria-label="Source">
+        <option value="">All sources</option>
+        <option value="ServiceNow KB">ServiceNow KB</option>
+        <option value="SharePoint">SharePoint</option>
+      </select>
+    </div>
+    <div class="kg-scroll">
+      <table id="content-table" data-source="content" data-row-key="url">
+        <thead><tr>
+          <th data-field="name">Document</th>
+          <th data-field="source">Source</th>
+          <th class="kg-n" data-field="questions">Questions cited in</th>
+          <th class="kg-n" data-field="weak">Weak answers</th>
+          <th class="kg-n" data-field="escalated">Escalated after</th>
+          <th class="kg-n" data-field="escalated_pct">Escalated share</th>
+        </tr></thead>
+        <tbody data-draw="content-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details id="definitions">
+    <summary>How these numbers are defined</summary>
+    <dl>
+      <div><dt>Knowledge question</dt><dd>A Free-form Text interaction where the assistant cited at least one knowledge document, or where Enterprise Search appears under Unsuccessful Plugins and no lookup, ticket or approval skill was served instead. Button clicks, link clicks and form submissions are left out.</dd></div>
+      <div><dt>ServiceNow KB and SharePoint only</dt><dd>Answered questions. ServiceNow KB means at least one cited link is a ServiceNow kb_article. SharePoint only means every cited link is a SharePoint document.</dd></div>
+      <div><dt>Weak answer</dt><dd>Documents were cited, but the reply text says it did not find the answer. This is matched on phrases such as "did not find" and "I'm unsure how to help", so it undercounts replies worded another way.</dd></div>
+      <div><dt>No article found</dt><dd>Moveworks lists Enterprise Search under Unsuccessful Plugins, meaning search was considered and not served, and no knowledge document was cited. Moveworks notes that an unsuccessful plugin usually means no relevant resource was found, but other factors can cause it.</dd></div>
+      <div><dt>Escalated</dt><dd>Later in the same conversation the employee reached Smart Handoff, a live agent, a Get Help click or a submitted ticket form.</dd></div>
+      <div><dt>What is left out</dt><dd>Employee emails and user IDs are not in this dashboard. Question text is shown as typed, shortened to 220 characters.</dd></div>
+    </dl>
+  </details>
+</div>
+
+<script>
+(function () {
+  var SERIES = [
+    { key: 'snow_kb', label: 'ServiceNow KB' },
+    { key: 'sharepoint_only', label: 'SharePoint only' },
+    { key: 'weak', label: 'Weak answer' },
+    { key: 'no_article', label: 'No article found' }
+  ];
+  var color = function (i) { return (dash.colors && dash.colors[i]) || 'var(--cds-chart-muted)'; };
+  var fmt = d3.format(',');
+  var dayFmt = d3.utcFormat('%b %-d, %Y');
+  var shortDay = d3.utcFormat('%b %-d');
+  var state = { domain: '', outcome: '', source: '' };
+
+  document.querySelectorAll('.kg-sw').forEach(function (s) { s.style.background = color(+s.dataset.k); });
+
+  function settle(el, status) { if (status !== 'loading') el.classList.remove('dash-skeleton'); }
+  function note(el, text) {
+    var p = document.createElement('p');
+    p.className = 'kg-empty';
+    p.textContent = text;
+    el.replaceChildren(p);
+  }
+  function noteRow(tbody, cols, text) {
+    var tr = document.createElement('tr'), td = document.createElement('td');
+    td.colSpan = cols; td.className = 'kg-empty'; td.textContent = text;
+    tr.appendChild(td); tbody.replaceChildren(tr);
+  }
+  function cell(tr, text, cls) {
+    var td = document.createElement('td');
+    if (cls) td.className = cls;
+    td.textContent = text == null ? '' : String(text);
+    tr.appendChild(td);
+    return td;
+  }
+  function makeTip(box) {
+    var tip = document.createElement('div');
+    tip.className = 'kg-tip'; tip.hidden = true;
+    box.appendChild(tip);
+    return {
+      show: function (event, title, lines) {
+        var head = document.createElement('strong'); head.textContent = title;
+        tip.replaceChildren(head);
+        lines.forEach(function (l) { var s = document.createElement('span'); s.textContent = l; tip.appendChild(s); });
+        tip.hidden = false;
+        var r = box.getBoundingClientRect();
+        var x = event.clientX - r.left + 12, y = event.clientY - r.top + 12;
+        x = Math.max(0, Math.min(x, box.clientWidth - tip.offsetWidth - 2));
+        y = Math.max(0, Math.min(y, box.clientHeight - tip.offsetHeight - 2));
+        tip.style.left = x + 'px'; tip.style.top = y + 'px';
+      },
+      hide: function () { tip.hidden = true; }
+    };
+  }
+  function segLines(row) {
+    return SERIES.map(function (s) {
+      return s.label + ': ' + fmt(row[s.key]) + ' (' + Math.round(100 * row[s.key] / (row.questions || 1)) + '%)';
+    });
+  }
+
+  dash.draw('num', function (el) {
+    var s = dash.data('summary');
+    settle(el, s.status);
+    var row = s.status === 'ok' ? s.data[0] : null;
+    var v = row ? row[el.dataset.field] : null;
+    el.textContent = v == null ? '—' : fmt(v);
+  });
+
+  dash.draw('day', function (el) {
+    var s = dash.data('summary');
+    settle(el, s.status);
+    var row = s.status === 'ok' ? s.data[0] : null;
+    var v = row ? row[el.dataset.field] : null;
+    el.textContent = v ? dayFmt(new Date(v)) : '—';
+  });
+
+  dash.draw('weekly', function (el) {
+    var src = dash.data('weekly');
+    settle(el, src.status);
+    if (src.status === 'loading') { el.replaceChildren(); return; }
+    if (src.status !== 'ok') { note(el, "This chart couldn't load."); return; }
+    var rows = src.data;
+    if (!rows.length) { note(el, 'No knowledge questions in this export.'); return; }
+    el.replaceChildren();
+    var W = Math.max(240, el.clientWidth), H = 260;
+    var m = { top: 10, right: 6, bottom: 44, left: 38 };
+    var svg = d3.select(el).append('svg').attr('width', W).attr('height', H)
+      .attr('viewBox', '0 0 ' + W + ' ' + H).attr('role', 'img')
+      .attr('aria-label', 'Stacked columns showing, for each week, the share of knowledge questions answered from ServiceNow KB, answered from SharePoint only, given a weak answer, or with no article found.');
+    var x = d3.scaleBand().domain(rows.map(function (r) { return r.week; })).range([m.left, W - m.right]).padding(0.32);
+    var y = d3.scaleLinear().domain([0, 1]).range([H - m.bottom, m.top]);
+    var g = svg.append('g');
+    [0, 0.25, 0.5, 0.75, 1].forEach(function (t) {
+      g.append('line').attr('x1', m.left).attr('x2', W - m.right).attr('y1', y(t)).attr('y2', y(t))
+        .style('stroke', t === 0 ? 'var(--cds-chart-axis)' : 'var(--cds-chart-grid)').attr('stroke-width', 1);
+      g.append('text').attr('x', m.left - 6).attr('y', y(t)).attr('dy', '0.32em').attr('text-anchor', 'end').text(Math.round(t * 100) + '%');
+    });
+    var tip = makeTip(el);
+    var bw = Math.min(x.bandwidth(), 56);
+    rows.forEach(function (r) {
+      var total = r.questions || 1, acc = 0;
+      var cx = x(r.week) + x.bandwidth() / 2;
+      var col = svg.append('g');
+      SERIES.forEach(function (s, i) {
+        var share = r[s.key] / total;
+        var y0 = y(acc), y1 = y(acc + share);
+        acc += share;
+        var h = Math.max(0, y0 - y1 - 2);
+        if (h <= 0) return;
+        col.append('rect').attr('x', cx - bw / 2).attr('width', bw).attr('y', y1 + 2).attr('height', h)
+          .attr('rx', i === SERIES.length - 1 ? 3 : 0).style('fill', color(i));
+      });
+      col.append('rect').attr('x', x(r.week)).attr('width', x.bandwidth()).attr('y', m.top).attr('height', H - m.bottom - m.top)
+        .attr('fill', 'transparent')
+        .on('pointermove', function (event) {
+          tip.show(event, 'Week of ' + shortDay(new Date(r.week)), [fmt(r.questions) + ' knowledge questions'].concat(segLines(r)));
+        })
+        .on('pointerleave', tip.hide);
+      svg.append('text').attr('x', cx).attr('y', H - m.bottom + 16).attr('text-anchor', 'middle').text(shortDay(new Date(r.week)));
+      svg.append('text').attr('x', cx).attr('y', H - m.bottom + 32).attr('text-anchor', 'middle')
+        .style('fill', 'var(--color-fg)').text(r.gap_pct + '% gap');
+    });
+  });
+
+  dash.draw('domains', function (el) {
+    var src = dash.data('domains');
+    settle(el, src.status);
+    if (src.status === 'loading') { el.replaceChildren(); return; }
+    if (src.status !== 'ok') { note(el, "This chart couldn't load."); return; }
+    var rows = src.data.slice().sort(function (a, b) { return b.questions - a.questions; });
+    if (!rows.length) { note(el, 'No knowledge questions in this export.'); return; }
+    el.replaceChildren();
+    el.setAttribute('role', 'img');
+    el.setAttribute('aria-label', 'Horizontal stacked bars of knowledge questions per domain, split by how they were answered, with the share left without a usable answer.');
+    var max = d3.max(rows, function (r) { return r.questions; }) || 1;
+    var head = document.createElement('div');
+    head.className = 'kg-bar-row kg-bar-head';
+    ['Domain', 'Questions', 'Gap rate'].forEach(function (t, i) {
+      var c = document.createElement('span'); c.textContent = t;
+      if (i === 2) c.className = 'kg-bar-val';
+      head.appendChild(c);
+    });
+    el.appendChild(head);
+    var tip = makeTip(el);
+    rows.forEach(function (r) {
+      var row = document.createElement('div'); row.className = 'kg-bar-row';
+      var label = document.createElement('span'); label.className = 'kg-bar-label'; label.textContent = r.domain;
+      var track = document.createElement('div'); track.className = 'kg-bar-track';
+      var fill = document.createElement('div'); fill.className = 'kg-bar-fill';
+      fill.style.width = (100 * r.questions / max) + '%';
+      SERIES.forEach(function (s, i) {
+        if (!r[s.key]) return;
+        var seg = document.createElement('div'); seg.className = 'kg-seg';
+        seg.style.flex = r[s.key] + ' 1 0'; seg.style.background = color(i);
+        fill.appendChild(seg);
+      });
+      track.appendChild(fill);
+      var val = document.createElement('span'); val.className = 'kg-bar-val'; val.textContent = r.gap_pct + '%';
+      row.appendChild(label); row.appendChild(track); row.appendChild(val);
+      row.addEventListener('pointermove', function (event) {
+        tip.show(event, r.domain, [fmt(r.questions) + ' knowledge questions'].concat(segLines(r)));
+      });
+      row.addEventListener('pointerleave', tip.hide);
+      el.appendChild(row);
+    });
+  });
+
+  dash.draw('topics-body', function (tbody) {
+    var src = dash.data('topics');
+    if (src.status === 'loading') { noteRow(tbody, 7, 'Loading…'); return; }
+    if (src.status !== 'ok') { noteRow(tbody, 7, "This table couldn't load."); return; }
+    var rows = src.data.slice().sort(function (a, b) { return b.gaps - a.gaps || b.questions - a.questions; }).slice(0, 15);
+    if (!rows.length) { noteRow(tbody, 7, 'No topic has two or more unanswered questions.'); return; }
+    tbody.replaceChildren();
+    rows.forEach(function (r) {
+      var tr = document.createElement('tr');
+      cell(tr, r.topic);
+      cell(tr, fmt(r.questions), 'kg-n');
+      cell(tr, fmt(r.snow_kb), 'kg-n');
+      cell(tr, fmt(r.sharepoint_only), 'kg-n');
+      cell(tr, fmt(r.weak), 'kg-n');
+      cell(tr, fmt(r.no_article), 'kg-n');
+      cell(tr, r.gap_pct + '%', 'kg-n');
+      tbody.appendChild(tr);
+    });
+  });
+
+  dash.draw('domain-filter', function (sel) {
+    var src = dash.data('domains');
+    var names = src.status === 'ok' ? src.data.filter(function (r) { return r.gaps > 0; }).map(function (r) { return r.domain; }) : [];
+    var opts = [new Option('All domains', '')].concat(names.map(function (n) { return new Option(n, n); }));
+    sel.replaceChildren.apply(sel, opts);
+    if (names.indexOf(state.domain) < 0) state.domain = '';
+    sel.value = state.domain;
+    sel.onchange = function () { state.domain = sel.value; dash.draw('backlog-body'); };
+  });
+
+  dash.draw('backlog-body', function (tbody) {
+    var src = dash.data('gaps');
+    if (src.status === 'loading') { noteRow(tbody, 8, 'Loading…'); return; }
+    if (src.status !== 'ok') { noteRow(tbody, 8, "This table couldn't load."); return; }
+    var rows = src.data.filter(function (r) {
+      return (!state.domain || r.domain === state.domain) && (!state.outcome || r.outcome === state.outcome);
+    });
+    if (!rows.length) { noteRow(tbody, 8, 'No unanswered questions match these filters.'); return; }
+    tbody.replaceChildren();
+    rows.forEach(function (r) {
+      var tr = document.createElement('tr');
+      tr.setAttribute('data-key', encodeURIComponent(r.id));
+      cell(tr, r.date ? shortDay(new Date(r.date)) : '', 'kg-nowrap');
+      cell(tr, r.question, 'kg-q');
+      cell(tr, r.domain, 'kg-nowrap');
+      cell(tr, r.topics);
+      var td = document.createElement('td');
+      var pill = document.createElement('span'); pill.className = 'kg-pill';
+      var sw = document.createElement('i'); sw.className = 'kg-sw';
+      sw.style.background = color(r.outcome === 'Weak answer' ? 2 : 3);
+      pill.appendChild(sw); pill.appendChild(document.createTextNode(r.outcome));
+      td.appendChild(pill); tr.appendChild(td);
+      cell(tr, r.form_offered);
+      cell(tr, r.escalated);
+      cell(tr, r.department);
+      tbody.appendChild(tr);
+    });
+  });
+
+  dash.draw('content-body', function (tbody) {
+    var src = dash.data('content');
+    if (src.status === 'loading') { noteRow(tbody, 6, 'Loading…'); return; }
+    if (src.status !== 'ok') { noteRow(tbody, 6, "This table couldn't load."); return; }
+    var rows = src.data.filter(function (r) {
+      return !state.source || String(r.source).indexOf(state.source) === 0;
+    }).sort(function (a, b) { return b.questions - a.questions; }).slice(0, 40);
+    if (!rows.length) { noteRow(tbody, 6, 'No documents from this source were cited.'); return; }
+    tbody.replaceChildren();
+    rows.forEach(function (r) {
+      var tr = document.createElement('tr');
+      tr.setAttribute('data-key', encodeURIComponent(r.url));
+      var td = document.createElement('td'); td.className = 'kg-doc';
+      if (/^https?:\/\//.test(r.url)) {
+        var a = document.createElement('a');
+        a.href = r.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = r.name;
+        td.appendChild(a);
+      } else { td.textContent = r.name; }
+      tr.appendChild(td);
+      cell(tr, r.source);
+      cell(tr, fmt(r.questions), 'kg-n');
+      cell(tr, fmt(r.weak), 'kg-n');
+      cell(tr, fmt(r.escalated), 'kg-n');
+      cell(tr, r.escalated_pct + '%', 'kg-n');
+      tbody.appendChild(tr);
+    });
+  });
+
+  document.querySelectorAll('#backlog-outcome').forEach(function (sel) {
+    sel.addEventListener('change', function () { state.outcome = sel.value; dash.draw('backlog-body'); });
+  });
+  document.querySelectorAll('#content-source').forEach(function (sel) {
+    sel.addEventListener('change', function () { state.source = sel.value; dash.draw('content-body'); });
+  });
+})();
+</script>
