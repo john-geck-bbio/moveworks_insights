@@ -55,6 +55,24 @@
   .kg details dl { margin: var(--cds-gap-sm) 0 0; display: grid; gap: var(--cds-gap-sm); max-width: 76ch; }
   .kg details dt { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
   .kg details dd { margin: 0; }
+
+  .kg button.kg-tile { font: inherit; color: inherit; text-align: left; cursor: pointer; appearance: none; }
+  .kg button.kg-tile:hover, .kg button.kg-tile[aria-expanded="true"] { border-color: var(--color-fg); }
+  .kg button.kg-tile[aria-expanded="true"] { box-shadow: inset 0 0 0 1px var(--color-fg); }
+  .kg button:focus-visible, .kg input:focus-visible, .kg summary:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+  .kg-tile-more { font-size: var(--cds-font-size-caption); text-decoration: underline; text-underline-offset: 2px; margin-top: auto; padding-top: var(--cds-gap-xs); }
+  .kg-drill { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); }
+  .kg-drill-head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--cds-gap-md); }
+  .kg-close { font: inherit; font-size: var(--cds-font-size-caption); color: inherit; background: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-xs) var(--cds-pad-sm); cursor: pointer; flex: none; }
+  .kg-why { display: flex; flex-direction: column; gap: var(--cds-gap-sm); max-width: 76ch; line-height: 1.5; }
+  .kg-why h3 { margin: 0; font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
+  .kg-why ul { margin: 0; padding-left: 1.2em; display: grid; gap: var(--cds-gap-xs); }
+  .kg-search { font: inherit; font-size: var(--cds-font-size-caption); color: var(--color-fg); background: var(--color-bg); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-xs) var(--cds-pad-sm); min-width: 0; flex: 1 1 200px; max-width: 320px; }
+  .kg-drill .kg-scroll { background: var(--color-bg); }
+  .kg .kg-reply { min-width: 240px; max-width: 420px; overflow-wrap: anywhere; }
+  .kg .kg-reply summary { cursor: pointer; color: var(--color-fg); }
+  .kg .kg-reply details { color: var(--color-fg); }
+  .kg .kg-cited { min-width: 180px; max-width: 300px; overflow-wrap: anywhere; }
 </style>
 
 <div class="kg">
@@ -65,31 +83,107 @@
   </header>
 
   <section class="kg-tiles" id="tiles" aria-label="Headline figures for the export period">
-    <div class="kg-tile" id="tile-questions">
+    <button type="button" class="kg-tile" id="tile-questions" data-card="questions" aria-expanded="false" aria-controls="drill">
       <span class="kg-tile-label">Knowledge questions</span>
       <span class="kg-tile-num"><span class="dash-skeleton" data-draw="num" data-source="summary" data-field="questions" data-row="0">—</span></span>
       <span class="kg-tile-note">of <span class="dash-skeleton" data-draw="num" data-source="summary" data-field="free_form" data-row="0">—</span> typed messages in the export</span>
-    </div>
-    <div class="kg-tile" id="tile-answered">
+      <span class="kg-tile-more">See the interactions</span>
+    </button>
+    <button type="button" class="kg-tile" id="tile-answered" data-card="answered" aria-expanded="false" aria-controls="drill">
       <span class="kg-tile-label">Answered with a cited source</span>
       <span class="kg-tile-num"><span class="dash-skeleton" data-draw="num" data-source="summary" data-field="answered_pct" data-row="0">—</span>%</span>
-      <span class="kg-tile-note"><span class="dash-skeleton" data-draw="num" data-source="summary" data-field="answered" data-row="0">—</span> questions</span>
-    </div>
-    <div class="kg-tile" id="tile-gaps">
+      <span class="kg-tile-note"><span class="dash-skeleton" data-draw="num" data-source="summary" data-field="answered" data-row="0">—</span> of <span class="dash-skeleton" data-draw="num" data-source="summary" data-field="questions" data-row="0">—</span> knowledge questions</span>
+      <span class="kg-tile-more">See the interactions</span>
+    </button>
+    <button type="button" class="kg-tile" id="tile-gaps" data-card="gaps" aria-expanded="false" aria-controls="drill">
       <span class="kg-tile-label">No usable answer</span>
       <span class="kg-tile-num"><span class="dash-skeleton" data-draw="num" data-source="summary" data-field="gap_pct" data-row="0">—</span>%</span>
       <span class="kg-tile-note"><span class="dash-skeleton" data-draw="num" data-source="summary" data-field="no_article" data-row="0">—</span> with no article found, <span class="dash-skeleton" data-draw="num" data-source="summary" data-field="weak" data-row="0">—</span> with a weak answer</span>
-    </div>
-    <div class="kg-tile" id="tile-snow">
+      <span class="kg-tile-more">See the interactions</span>
+    </button>
+    <button type="button" class="kg-tile" id="tile-snow" data-card="snow" aria-expanded="false" aria-controls="drill">
       <span class="kg-tile-label">Answers citing ServiceNow KB</span>
       <span class="kg-tile-num"><span class="dash-skeleton" data-draw="num" data-source="summary" data-field="snow_share_of_answered_pct" data-row="0">—</span>%</span>
-      <span class="kg-tile-note"><span class="dash-skeleton" data-draw="num" data-source="summary" data-field="kb_articles_cited" data-row="0">—</span> KB articles cited, against <span class="dash-skeleton" data-draw="num" data-source="summary" data-field="sharepoint_docs_cited" data-row="0">—</span> SharePoint documents</span>
-    </div>
-    <div class="kg-tile" id="tile-escalated">
+      <span class="kg-tile-note"><span class="dash-skeleton" data-draw="num" data-source="summary" data-field="snow_kb" data-row="0">—</span> of <span class="dash-skeleton" data-draw="num" data-source="summary" data-field="answered" data-row="0">—</span> answered questions</span>
+      <span class="kg-tile-more">See the interactions</span>
+    </button>
+    <button type="button" class="kg-tile" id="tile-escalated" data-card="escalated" aria-expanded="false" aria-controls="drill">
       <span class="kg-tile-label">Answered, then escalated anyway</span>
       <span class="kg-tile-num"><span class="dash-skeleton" data-draw="num" data-source="summary" data-field="answered_escalated_pct" data-row="0">—</span>%</span>
-      <span class="kg-tile-note"><span class="dash-skeleton" data-draw="num" data-source="summary" data-field="answered_escalated" data-row="0">—</span> answered questions went on to a handoff, live agent or ticket</span>
+      <span class="kg-tile-note"><span class="dash-skeleton" data-draw="num" data-source="summary" data-field="answered_escalated" data-row="0">—</span> of <span class="dash-skeleton" data-draw="num" data-source="summary" data-field="answered" data-row="0">—</span> answered questions went on to a handoff, live agent or ticket</span>
+      <span class="kg-tile-more">See the interactions</span>
+    </button>
+  </section>
+  <p class="kg-muted" id="tiles-hint">Select a card to list the interactions behind its number and the criteria used to count them.</p>
+
+  <section class="kg-section kg-drill" id="drill" hidden>
+    <div class="kg-drill-head">
+      <h2 id="drill-heading">The interactions behind this number</h2>
+      <button type="button" class="kg-close" id="drill-close">Close</button>
     </div>
+    <div class="kg-why" data-card="questions" hidden>
+      <h3>Knowledge questions: how the <b data-draw="num" data-source="summary" data-field="questions" data-row="0">—</b> is counted</h3>
+      <p>The export has <b data-draw="num" data-source="summary" data-field="free_form" data-row="0">—</b> typed messages (Interaction Type is Free-form Text). Button clicks, link clicks and form submissions are not questions and are never counted. A typed message counts as a knowledge question when either of these is true:</p>
+      <ul>
+        <li>The reply cites at least one document link (a ServiceNow KB article or a SharePoint document).</li>
+        <li>Enterprise Search is listed under Unsuccessful Plugins, and nothing was served except a handoff, a form or a live agent offer.</li>
+      </ul>
+      <p>The other <b data-draw="num" data-source="summary" data-field="excluded" data-row="0">—</b> typed messages are left out: <b data-draw="num" data-source="summary" data-field="excluded_other_plugin" data-row="0">—</b> where search found nothing but another plugin handled the request (a lookup, ticket or approval action), and <b data-draw="num" data-source="summary" data-field="excluded_no_search" data-row="0">—</b> where no knowledge search was involved at all (actions, replies to an agent, small talk). Switch the list to "Typed messages not counted" to read them.</p>
+      <p class="kg-muted">Rows that meet this card's criteria: <b data-draw="drill-n" data-source="drill_count" data-field="rows" data-where="card=questions">—</b></p>
+    </div>
+    <div class="kg-why" data-card="answered" hidden>
+      <h3>Answered with a cited source: how the <b data-draw="num" data-source="summary" data-field="answered_pct" data-row="0">—</b>% is counted</h3>
+      <p><b data-draw="num" data-source="summary" data-field="answered" data-row="0">—</b> of the <b data-draw="num" data-source="summary" data-field="questions" data-row="0">—</b> knowledge questions. A question counts as answered when the reply cites at least one document link and the reply text does not say it failed to find the answer. This measures that the assistant found and cited a source. It does not confirm the answer was correct or that the employee was satisfied.</p>
+      <p class="kg-muted">Rows that meet this card's criteria: <b data-draw="drill-n" data-source="drill_count" data-field="rows" data-where="card=answered">—</b></p>
+    </div>
+    <div class="kg-why" data-card="gaps" hidden>
+      <h3>No usable answer: how the <b data-draw="num" data-source="summary" data-field="gap_pct" data-row="0">—</b>% is counted</h3>
+      <p><b data-draw="num" data-source="summary" data-field="gaps" data-row="0">—</b> of the <b data-draw="num" data-source="summary" data-field="questions" data-row="0">—</b> knowledge questions, made of two groups:</p>
+      <ul>
+        <li><b data-draw="num" data-source="summary" data-field="no_article" data-row="0">—</b> with no article found: Enterprise Search is under Unsuccessful Plugins and the reply cites no document link.</li>
+        <li><b data-draw="num" data-source="summary" data-field="weak" data-row="0">—</b> with a weak answer: document links were cited, but the reply says it did not find the answer. This is matched on phrases such as "did not find", "couldn't find" and "I'm unsure how to help", so replies worded another way are missed.</li>
+      </ul>
+      <p>This card and "Answered with a cited source" always add up to all knowledge questions.</p>
+      <p class="kg-muted">Rows that meet this card's criteria: <b data-draw="drill-n" data-source="drill_count" data-field="rows" data-where="card=gaps">—</b></p>
+    </div>
+    <div class="kg-why" data-card="snow" hidden>
+      <h3>Answers citing ServiceNow KB: how the <b data-draw="num" data-source="summary" data-field="snow_share_of_answered_pct" data-row="0">—</b>% is counted</h3>
+      <p><b data-draw="num" data-source="summary" data-field="snow_kb" data-row="0">—</b> of the <b data-draw="num" data-source="summary" data-field="answered" data-row="0">—</b> answered questions. The percentage is a share of answered questions, not of all knowledge questions. An answer counts when at least one of its cited links is a ServiceNow kb_article, even if SharePoint documents are cited beside it. The remaining <b data-draw="num" data-source="summary" data-field="sharepoint_only" data-row="0">—</b> answered questions cite SharePoint documents only.</p>
+      <p>Across every reply in the export, including replies to button clicks and forms, the assistant cited <b data-draw="num" data-source="summary" data-field="kb_articles_cited" data-row="0">—</b> distinct ServiceNow KB articles and <b data-draw="num" data-source="summary" data-field="sharepoint_docs_cited" data-row="0">—</b> distinct SharePoint documents. Those count documents, so they do not add up to the question counts above.</p>
+      <p class="kg-muted">Rows that meet this card's criteria: <b data-draw="drill-n" data-source="drill_count" data-field="rows" data-where="card=snow">—</b></p>
+    </div>
+    <div class="kg-why" data-card="escalated" hidden>
+      <h3>Answered, then escalated anyway: how the <b data-draw="num" data-source="summary" data-field="answered_escalated_pct" data-row="0">—</b>% is counted</h3>
+      <p><b data-draw="num" data-source="summary" data-field="answered_escalated" data-row="0">—</b> of the <b data-draw="num" data-source="summary" data-field="answered" data-row="0">—</b> answered questions. An answered question counts as escalated when, on that message or later in the same conversation, the employee was served Smart Handoff, started a live agent chat, clicked Get Help, or submitted a ticket form. The "Escalated via" column shows the first of these that happened. A later escalation may be about a different request in the same conversation, so read the rows before blaming the article.</p>
+      <p class="kg-muted">Rows that meet this card's criteria: <b data-draw="drill-n" data-source="drill_count" data-field="rows" data-where="card=escalated">—</b></p>
+    </div>
+    <div class="kg-controls">
+      <select class="dash-select" id="drill-scope" aria-label="Which typed messages to list">
+        <option value="in">Counted in this number</option>
+        <option value="out">Typed messages not counted</option>
+      </select>
+      <input class="kg-search" id="drill-search" type="search" placeholder="Search questions and replies" aria-label="Search questions and replies">
+    </div>
+    <div class="kg-scroll">
+      <table id="drill-table" data-source="questions" data-row-key="id">
+        <thead><tr>
+          <th data-field="time">Time (UTC)</th>
+          <th data-field="question">Question</th>
+          <th data-field="reply">Assistant reply</th>
+          <th data-field="result">Result</th>
+          <th data-field="cited">Cited documents</th>
+          <th class="kg-n" data-field="kb_links">KB links</th>
+          <th data-field="plugins_served">Plugins served</th>
+          <th data-field="plugins_unsuccessful">Plugins unsuccessful</th>
+          <th data-field="escalated_via">Escalated via</th>
+          <th data-field="domain">Domain</th>
+          <th data-field="department">Asker's department</th>
+          <th data-field="id">Interaction ID</th>
+        </tr></thead>
+        <tbody data-draw="drill-body"></tbody>
+      </table>
+    </div>
+    <p class="kg-muted">Up to 1,000 rows are listed, newest first. Search to narrow the list. Replies are shortened to 700 characters. The Interaction ID matches the Raw Interactions table in Moveworks.</p>
   </section>
 
   <div class="kg-pair">
@@ -462,6 +556,112 @@
   });
   document.querySelectorAll('#content-source').forEach(function (sel) {
     sel.addEventListener('change', function () { state.source = sel.value; dash.draw('content-body'); });
+  });
+
+  var CARDS = {
+    questions: function (r) { return r.knowledge === 'Yes'; },
+    answered: function (r) { return r.result === 'ServiceNow KB' || r.result === 'SharePoint only'; },
+    gaps: function (r) { return r.result === 'Weak answer' || r.result === 'No article found'; },
+    snow: function (r) { return r.result === 'ServiceNow KB'; },
+    escalated: function (r) { return (r.result === 'ServiceNow KB' || r.result === 'SharePoint only') && r.escalated_via !== 'No'; }
+  };
+  var RESULT_COLOR = { 'ServiceNow KB': 0, 'SharePoint only': 1, 'Weak answer': 2, 'No article found': 3 };
+  var drill = { card: '', scope: 'in', search: '' };
+
+  dash.calc('drill_count', {
+    inputs: ['questions'],
+    title: 'Rows behind each headline card',
+    description: 'Counts the typed messages that meet each headline card\u2019s criteria, so the drill-down list can be checked against the card.',
+    fn: function (questions) {
+      var answered = function (r) { return r.result === 'ServiceNow KB' || r.result === 'SharePoint only'; };
+      var tests = {
+        questions: function (r) { return r.knowledge === 'Yes'; },
+        answered: answered,
+        gaps: function (r) { return r.result === 'Weak answer' || r.result === 'No article found'; },
+        snow: function (r) { return r.result === 'ServiceNow KB'; },
+        escalated: function (r) { return answered(r) && r.escalated_via !== 'No'; }
+      };
+      return Object.keys(tests).map(function (card) {
+        return { card: card, rows: questions.filter(tests[card]).length };
+      });
+    }
+  });
+
+  dash.draw('drill-n', function (el) {
+    var c = dash.data('drill_count');
+    var card = (el.getAttribute('data-where') || '').split('=')[1];
+    var row = c.status === 'ok' && c.data ? c.data.filter(function (r) { return r.card === card; })[0] : null;
+    el.textContent = row ? fmt(row.rows) : '—';
+  });
+
+  dash.draw('drill-body', function (tbody) {
+    var COLS = 12;
+    var test = CARDS[drill.card];
+    if (!test) { tbody.replaceChildren(); return; }
+    var src = dash.data('questions');
+    if (src.status === 'loading') { noteRow(tbody, COLS, 'Loading…'); return; }
+    if (src.status !== 'ok') { noteRow(tbody, COLS, "This table couldn't load."); return; }
+    var needle = drill.search.trim().toLowerCase();
+    var rows = src.data.filter(function (r) {
+      if (test(r) !== (drill.scope === 'in')) return false;
+      return !needle || (String(r.question) + ' ' + String(r.reply)).toLowerCase().indexOf(needle) >= 0;
+    }).slice(0, 1000);
+    if (!rows.length) { noteRow(tbody, COLS, 'No typed messages match.'); return; }
+    tbody.replaceChildren();
+    rows.forEach(function (r) {
+      var tr = document.createElement('tr');
+      tr.setAttribute('data-key', encodeURIComponent(r.id));
+      cell(tr, r.time, 'kg-nowrap');
+      cell(tr, r.question, 'kg-q');
+      var td = document.createElement('td'); td.className = 'kg-reply';
+      var det = document.createElement('details'), sum = document.createElement('summary');
+      sum.textContent = String(r.reply).slice(0, 90) + (String(r.reply).length > 90 ? '…' : '');
+      var body = document.createElement('div'); body.textContent = r.reply;
+      det.appendChild(sum); det.appendChild(body); td.appendChild(det); tr.appendChild(td);
+      var rt = document.createElement('td');
+      var pill = document.createElement('span'); pill.className = 'kg-pill';
+      var sw = document.createElement('i'); sw.className = 'kg-sw';
+      if (r.result in RESULT_COLOR) sw.style.background = color(RESULT_COLOR[r.result]);
+      pill.appendChild(sw); pill.appendChild(document.createTextNode(r.result));
+      rt.appendChild(pill); tr.appendChild(rt);
+      cell(tr, r.cited, 'kg-cited');
+      cell(tr, r.kb_links, 'kg-n');
+      cell(tr, r.plugins_served);
+      cell(tr, r.plugins_unsuccessful);
+      cell(tr, r.escalated_via, 'kg-nowrap');
+      cell(tr, r.domain, 'kg-nowrap');
+      cell(tr, r.department);
+      cell(tr, r.id, 'kg-nowrap');
+      tbody.appendChild(tr);
+    });
+  });
+
+  function openCard(card) {
+    drill.card = drill.card === card ? '' : card;
+    drill.scope = 'in'; drill.search = '';
+    document.querySelectorAll('button.kg-tile').forEach(function (b) {
+      b.setAttribute('aria-expanded', String(b.dataset.card === drill.card));
+    });
+    document.querySelectorAll('.kg-why').forEach(function (w) { w.hidden = w.dataset.card !== drill.card; });
+    document.querySelectorAll('#drill-scope').forEach(function (sel) { sel.value = 'in'; });
+    document.querySelectorAll('#drill-search').forEach(function (inp) { inp.value = ''; });
+    document.querySelectorAll('#drill').forEach(function (panel) {
+      panel.hidden = !drill.card;
+      if (drill.card) panel.scrollIntoView({ block: 'nearest', behavior: 'auto' });
+    });
+    if (drill.card) { dash.draw('num'); dash.draw('drill-n'); dash.draw('drill-body'); }
+  }
+  document.querySelectorAll('button.kg-tile').forEach(function (b) {
+    b.addEventListener('click', function () { openCard(b.dataset.card); });
+  });
+  document.querySelectorAll('#drill-close').forEach(function (b) {
+    b.addEventListener('click', function () { openCard(drill.card); });
+  });
+  document.querySelectorAll('#drill-scope').forEach(function (sel) {
+    sel.addEventListener('change', function () { drill.scope = sel.value; dash.draw('drill-body'); });
+  });
+  document.querySelectorAll('#drill-search').forEach(function (inp) {
+    inp.addEventListener('input', function () { drill.search = inp.value; dash.draw('drill-body'); });
   });
 })();
 </script>

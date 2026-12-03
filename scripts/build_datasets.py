@@ -3,8 +3,8 @@
 
 Usage: python3 build_datasets.py <raw_interactions.csv> <output_dir>
 
-Writes six JSON files ({rows, meta}) for the Moveworks Knowledge Gaps dashboard:
-summary, weekly, domains, topics, gaps, content. User emails and user IDs are
+Writes seven JSON files ({rows, meta}) for the Moveworks Knowledge Gaps dashboard:
+summary, weekly, domains, topics, gaps, content, questions. User emails and user IDs are
 never written. Field meanings follow
 https://docs.moveworks.com/ai-assistant/assistant-insights/raw-interactions
 
@@ -60,14 +60,22 @@ def is_kb(url):
 
 
 def escalation(row):
+    """How this interaction escalated, or "" if it did not."""
     served, content, kind = split(row["Plugin Served"]), row["Interaction Content"], row["Interaction Type"]
     if "Start Live Agent Chat" in served or content == "Start agent chat":
-        return True
+        return "Live agent chat"
     if "Smart Handoff" in served:
-        return True
+        return "Smart Handoff"
     if kind == "Link Click" and content in ("GET HELP", "OTHER HELP"):
-        return True
-    return kind == "UI Form Submission" and row["Ticket Type"] != "n/a"
+        return "Get Help click"
+    if kind == "UI Form Submission" and row["Ticket Type"] != "n/a":
+        return "Ticket form submitted"
+    return ""
+
+
+def clip(text, limit):
+    text = " ".join(text.split())
+    return text[:limit] + ("..." if len(text) > limit else "")
 
 
 def outcome(row):
@@ -93,17 +101,39 @@ def main(src, out_dir):
     for r in rows:
         convs[r["Conversation ID"]].append(r)
 
-    questions = []
+    questions, typed = [], []
     for r in rows:
         if r["Interaction Type"] != "Free-form Text":
             continue
         oc = outcome(r)
+        later = [x for x in convs[r["Conversation ID"]] if x["Timestamp"] >= r["Timestamp"]]
+        via = next((e for e in map(escalation, later) if e), "")
+        if oc:
+            result = oc
+        elif "Enterprise Search" in split(r["Unsuccessful Plugins"]):
+            result = "Handled by another plugin"
+        else:
+            result = "No knowledge search"
+        docs = [n.strip() for n in r["Content Item Name"].split(",") if n.strip() not in NIL]
+        typed.append({
+            "id": r["Interaction ID"], "conversation": r["Conversation ID"],
+            "time": r["Timestamp"][:16].replace("T", " "),
+            "domain": DOMAIN_NAMES.get(r["Conversation Domain"], r["Conversation Domain"]),
+            "topics": ", ".join(split(r["Conversation Topics"])) or "Untagged",
+            "question": clip(r["Interaction Content"], 500), "reply": clip(r["Bot Response"], 700),
+            "result": result, "knowledge": "Yes" if oc else "No",
+            "plugins_served": ", ".join(split(r["Plugin Served"])) or "None",
+            "plugins_unsuccessful": ", ".join(split(r["Unsuccessful Plugins"])) or "None",
+            "document_links": len(urls(r)),
+            "kb_links": sum(is_kb(u) for u in urls(r)),
+            "cited": clip("; ".join(dict.fromkeys(docs)), 300) or "None",
+            "escalated_via": via or "No", "department": r["User Department"],
+        })
         if not oc:
             continue
-        later = [x for x in convs[r["Conversation ID"]] if x["Timestamp"] >= r["Timestamp"]]
         day = datetime.date.fromisoformat(r["Timestamp"][:10])
         questions.append({
-            "row": r, "outcome": oc, "escalated": any(escalation(x) for x in later),
+            "row": r, "outcome": oc, "escalated": bool(via),
             "date": day.isoformat(),
             "week": (day - datetime.timedelta(days=day.weekday())).isoformat(),
             "domain": DOMAIN_NAMES.get(r["Conversation Domain"], r["Conversation Domain"]),
@@ -129,6 +159,9 @@ def main(src, out_dir):
         "period_start": rows[0]["Timestamp"][:10], "period_end": rows[-1]["Timestamp"][:10],
         "interactions": len(rows),
         "free_form": sum(r["Interaction Type"] == "Free-form Text" for r in rows),
+        "excluded": len(typed) - len(questions),
+        "excluded_other_plugin": sum(t["result"] == "Handled by another plugin" for t in typed),
+        "excluded_no_search": sum(t["result"] == "No knowledge search" for t in typed),
         "answered": len(answered), "answered_pct": pct(len(answered), len(questions)),
         "snow_share_of_answered_pct": pct(total["snow_kb"], len(answered)),
         "answered_escalated": sum(q["escalated"] for q in answered),
@@ -213,7 +246,8 @@ def main(src, out_dir):
     ]
     os.makedirs(out_dir, exist_ok=True)
     for name, data in [("summary", [summary]), ("weekly", weekly), ("domains", domains),
-                       ("topics", topics), ("gaps", gaps), ("content", content)]:
+                       ("topics", topics), ("gaps", gaps), ("content", content),
+                       ("questions", sorted(typed, key=lambda t: t["time"], reverse=True))]:
         with open(os.path.join(out_dir, name + ".json"), "w", encoding="utf-8") as fh:
             json.dump({"rows": data, "meta": meta}, fh, ensure_ascii=False)
         print(name, len(data), "rows")
