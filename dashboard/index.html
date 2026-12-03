@@ -73,6 +73,22 @@
   .kg .kg-reply summary { cursor: pointer; color: var(--color-fg); }
   .kg .kg-reply details { color: var(--color-fg); }
   .kg .kg-cited { min-width: 180px; max-width: 300px; overflow-wrap: anywhere; }
+
+  .kg-source { display: flex; flex-wrap: wrap; gap: var(--cds-gap-lg); align-items: flex-start; justify-content: space-between; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); }
+  .kg-source-text { display: flex; flex-direction: column; gap: var(--cds-gap-sm); flex: 1 1 320px; min-width: 0; line-height: 1.5; }
+  .kg-source-text b { overflow-wrap: anywhere; }
+  .kg-upload { display: flex; flex-direction: column; gap: var(--cds-gap-sm); flex: 0 1 280px; min-width: 0; min-height: 2rem; font-size: var(--cds-font-size-caption); line-height: 1.45; }
+  .kg-upload input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .kg-btn { font: inherit; font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); color: var(--color-fg); background: var(--color-panel); border: 1px solid var(--color-fg); border-radius: var(--cds-radius); padding: var(--cds-pad-xs) var(--cds-pad-md); cursor: pointer; display: inline-block; text-align: center; }
+  .kg-btn:focus-within { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+  .kg-btn-quiet { border-color: var(--color-border-line); font-weight: 400; }
+  .kg-btn-row { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); }
+  .kg-upload-msg { color: var(--color-fg-muted); overflow-wrap: anywhere; }
+  .kg-chart svg .kg-hit { cursor: pointer; }
+  .kg-chart svg .kg-hit:hover, .kg-seg:hover { opacity: 0.8; }
+  .kg-chart svg .kg-hit:focus-visible, .kg-seg:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 1px; }
+  .kg-seg { cursor: pointer; }
+  .kg button.kg-bar-label { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
 </style>
 
 <div class="kg">
@@ -81,6 +97,15 @@
     <p class="kg-lede">From <b class="dash-skeleton" data-draw="day" data-source="summary" data-field="period_start" data-row="0">—</b> to <b class="dash-skeleton" data-draw="day" data-source="summary" data-field="period_end" data-row="0">—</b>, employees asked the assistant <b class="dash-skeleton" data-draw="num" data-source="summary" data-field="questions" data-row="0">—</b> knowledge questions. <b class="dash-skeleton" data-draw="num" data-source="summary" data-field="gap_pct" data-row="0">—</b>% of them got no usable answer, and only <b class="dash-skeleton" data-draw="num" data-source="summary" data-field="snow_share_of_answered_pct" data-row="0">—</b>% of the answered ones cited a ServiceNow KB article. The rest were answered from SharePoint alone.</p>
     <p class="kg-muted">A knowledge question is a typed message where the assistant cited a document, or searched for one and found nothing while no other skill handled the request.</p>
   </header>
+
+  <section class="kg-source" id="source">
+    <div class="kg-source-text">
+      <h2 id="source-heading">Data source</h2>
+      <p>Moveworks Raw Interactions export, file <b data-draw="source-file">—</b>, loaded <b data-draw="source-when">—</b>. It holds <b data-draw="num" data-source="summary" data-field="interactions" data-row="0">—</b> interactions from <b data-draw="day" data-source="summary" data-field="period_start" data-row="0">—</b> to <b data-draw="day" data-source="summary" data-field="period_end" data-row="0">—</b>.</p>
+      <p class="kg-muted">Every number on this page is calculated from this one file. To refresh it, open Assistant Insights in Moveworks, go to Raw Interactions, export the period you want as CSV, and upload it here. Uploading replaces the data for everyone who can open this dashboard. The User Email and User ID columns are removed in your browser before the file is saved.</p>
+    </div>
+    <div class="kg-upload" id="source-upload" data-draw="upload"></div>
+  </section>
 
   <section class="kg-tiles" id="tiles" aria-label="Headline figures for the export period">
     <button type="button" class="kg-tile" id="tile-questions" data-card="questions" aria-expanded="false" aria-controls="drill">
@@ -157,6 +182,18 @@
       <p><b data-draw="num" data-source="summary" data-field="answered_escalated" data-row="0">—</b> of the <b data-draw="num" data-source="summary" data-field="answered" data-row="0">—</b> answered questions. An answered question counts as escalated when, on that message or later in the same conversation, the employee was served Smart Handoff, started a live agent chat, clicked Get Help, or submitted a ticket form. The "Escalated via" column shows the first of these that happened. A later escalation may be about a different request in the same conversation, so read the rows before blaming the article.</p>
       <p class="kg-muted">Rows that meet this card's criteria: <b data-draw="drill-n" data-source="drill_count" data-field="rows" data-where="card=escalated">—</b></p>
     </div>
+    <div class="kg-why" data-card="chart" hidden>
+      <h3>Chart selection: <span data-draw="drill-what">—</span></h3>
+      <p>These are the knowledge questions behind the chart element you selected. Each knowledge question gets exactly one result:</p>
+      <ul>
+        <li>ServiceNow KB: the reply cites at least one ServiceNow kb_article link and does not say it failed to find the answer.</li>
+        <li>SharePoint only: the reply cites document links, none of them a ServiceNow KB article, and does not say it failed to find the answer.</li>
+        <li>Weak answer: document links were cited, but the reply says it did not find the answer.</li>
+        <li>No article found: Enterprise Search is under Unsuccessful Plugins, no document link was cited, and nothing was served except a handoff, a form or a live agent offer.</li>
+      </ul>
+      <p>The week is the Monday-start week of the message's timestamp in UTC. The domain is Moveworks' Conversation Domain, which Moveworks assigns to a whole conversation, so every message in a conversation shares it.</p>
+      <p class="kg-muted">Rows that meet this selection: <span data-draw="drill-pick-n">—</span></p>
+    </div>
     <div class="kg-controls">
       <select class="dash-select" id="drill-scope" aria-label="Which typed messages to list">
         <option value="in">Counted in this number</option>
@@ -196,7 +233,7 @@
         <span><i class="kg-sw" data-k="3"></i>No article found</span>
       </div>
       <div class="kg-chart dash-skeleton" id="weekly-chart" data-draw="weekly" data-source="weekly"></div>
-      <p class="kg-muted">Share of each week's knowledge questions, by week starting Monday. The first and last weeks of the export are partial.</p>
+      <p class="kg-muted">Share of each week's knowledge questions, by week starting Monday. The first and last weeks of an export are usually partial. Select a bar segment to list its questions.</p>
     </section>
 
     <section class="kg-section" id="domains">
@@ -208,7 +245,7 @@
         <span><i class="kg-sw" data-k="3"></i>No article found</span>
       </div>
       <div class="kg-bars dash-skeleton" id="domains-chart" data-draw="domains" data-source="domains"></div>
-      <p class="kg-muted">Bar length is the number of knowledge questions in each Moveworks conversation domain. The figure at the right is the share with no usable answer. Unclassified conversations include messages typed to a live agent, which inflate their gap count.</p>
+      <p class="kg-muted">Bar length is the number of knowledge questions in each Moveworks conversation domain. The figure at the right is the share with no usable answer. Unclassified conversations include messages typed to a live agent, which inflate their gap count. Select a bar segment to list its questions, or a domain name to list all of that domain's.</p>
     </section>
   </div>
 
@@ -243,15 +280,15 @@
       </select>
     </div>
     <div class="kg-scroll">
-      <table id="backlog-table" data-source="gaps" data-row-key="id">
+      <table id="backlog-table" data-source="questions" data-row-key="id">
         <thead><tr>
           <th data-field="date">Date</th>
           <th data-field="question">Question</th>
           <th data-field="domain">Domain</th>
           <th data-field="topics">Topics</th>
-          <th data-field="outcome">Outcome</th>
+          <th data-field="result">Outcome</th>
           <th data-field="form_offered">Form offered</th>
-          <th data-field="escalated">Escalated</th>
+          <th data-field="escalated_via">Escalated via</th>
           <th data-field="department">Asker's department</th>
         </tr></thead>
         <tbody data-draw="backlog-body"></tbody>
@@ -292,11 +329,12 @@
       <div><dt>Weak answer</dt><dd>Documents were cited, but the reply text says it did not find the answer. This is matched on phrases such as "did not find" and "I'm unsure how to help", so it undercounts replies worded another way.</dd></div>
       <div><dt>No article found</dt><dd>Moveworks lists Enterprise Search under Unsuccessful Plugins, meaning search was considered and not served, and no knowledge document was cited. Moveworks notes that an unsuccessful plugin usually means no relevant resource was found, but other factors can cause it.</dd></div>
       <div><dt>Escalated</dt><dd>Later in the same conversation the employee reached Smart Handoff, a live agent, a Get Help click or a submitted ticket form.</dd></div>
-      <div><dt>What is left out</dt><dd>Employee emails and user IDs are not in this dashboard. Question text is shown as typed, shortened to 220 characters.</dd></div>
+      <div><dt>What is left out</dt><dd>The User Email and User ID columns are removed from the export before it is saved. Question and reply text are shown as typed, shortened to 500 and 700 characters in the lists.</dd></div>
     </dl>
   </details>
 </div>
 
+<script src="calcs.js"></script>
 <script>
 (function () {
   var SERIES = [
@@ -406,15 +444,17 @@
         acc += share;
         var h = Math.max(0, y0 - y1 - 2);
         if (h <= 0) return;
-        col.append('rect').attr('x', cx - bw / 2).attr('width', bw).attr('y', y1 + 2).attr('height', h)
-          .attr('rx', i === SERIES.length - 1 ? 3 : 0).style('fill', color(i));
+        var pick = { kind: 'week', value: r.week, result: s.label, key: s.key, source: 'weekly', label: 'Week of ' + shortDay(new Date(r.week)) + ', ' + s.label };
+        col.append('rect').attr('class', 'kg-hit').attr('x', cx - bw / 2).attr('width', bw).attr('y', y1 + 2).attr('height', h)
+          .attr('rx', i === SERIES.length - 1 ? 3 : 0).style('fill', color(i))
+          .attr('tabindex', 0).attr('role', 'button').attr('aria-label', pick.label + ': ' + r[s.key] + ' questions. List them.')
+          .on('pointermove', function (event) {
+            tip.show(event, pick.label, [fmt(r[s.key]) + ' of ' + fmt(r.questions) + ' knowledge questions (' + Math.round(100 * share) + '%)', 'Select to list them']);
+          })
+          .on('pointerleave', tip.hide)
+          .on('click', function () { openPick(pick); })
+          .on('keydown', function (event) { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openPick(pick); } });
       });
-      col.append('rect').attr('x', x(r.week)).attr('width', x.bandwidth()).attr('y', m.top).attr('height', H - m.bottom - m.top)
-        .attr('fill', 'transparent')
-        .on('pointermove', function (event) {
-          tip.show(event, 'Week of ' + shortDay(new Date(r.week)), [fmt(r.questions) + ' knowledge questions'].concat(segLines(r)));
-        })
-        .on('pointerleave', tip.hide);
       svg.append('text').attr('x', cx).attr('y', H - m.bottom + 16).attr('text-anchor', 'middle').text(shortDay(new Date(r.week)));
       svg.append('text').attr('x', cx).attr('y', H - m.bottom + 32).attr('text-anchor', 'middle')
         .style('fill', 'var(--color-fg)').text(r.gap_pct + '% gap');
@@ -443,7 +483,10 @@
     var tip = makeTip(el);
     rows.forEach(function (r) {
       var row = document.createElement('div'); row.className = 'kg-bar-row';
-      var label = document.createElement('span'); label.className = 'kg-bar-label'; label.textContent = r.domain;
+      var label = document.createElement('button'); label.type = 'button'; label.className = 'kg-bar-label'; label.textContent = r.domain;
+      label.addEventListener('click', function () {
+        openPick({ kind: 'domain', value: r.domain, result: '', key: 'questions', source: 'domains', label: r.domain + ', all knowledge questions' });
+      });
       var track = document.createElement('div'); track.className = 'kg-bar-track';
       var fill = document.createElement('div'); fill.className = 'kg-bar-fill';
       fill.style.width = (100 * r.questions / max) + '%';
@@ -451,6 +494,15 @@
         if (!r[s.key]) return;
         var seg = document.createElement('div'); seg.className = 'kg-seg';
         seg.style.flex = r[s.key] + ' 1 0'; seg.style.background = color(i);
+        var pick = { kind: 'domain', value: r.domain, result: s.label, key: s.key, source: 'domains', label: r.domain + ', ' + s.label };
+        seg.tabIndex = 0; seg.setAttribute('role', 'button');
+        seg.setAttribute('aria-label', pick.label + ': ' + r[s.key] + ' questions. List them.');
+        seg.addEventListener('pointermove', function (event) {
+          event.stopPropagation();
+          tip.show(event, pick.label, [fmt(r[s.key]) + ' of ' + fmt(r.questions) + ' knowledge questions (' + Math.round(100 * r[s.key] / (r.questions || 1)) + '%)', 'Select to list them']);
+        });
+        seg.addEventListener('click', function () { openPick(pick); });
+        seg.addEventListener('keydown', function (event) { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openPick(pick); } });
         fill.appendChild(seg);
       });
       track.appendChild(fill);
@@ -495,11 +547,12 @@
   });
 
   dash.draw('backlog-body', function (tbody) {
-    var src = dash.data('gaps');
+    var src = dash.data('questions');
     if (src.status === 'loading') { noteRow(tbody, 8, 'Loading…'); return; }
     if (src.status !== 'ok') { noteRow(tbody, 8, "This table couldn't load."); return; }
     var rows = src.data.filter(function (r) {
-      return (!state.domain || r.domain === state.domain) && (!state.outcome || r.outcome === state.outcome);
+      return (r.result === 'Weak answer' || r.result === 'No article found') &&
+        (!state.domain || r.domain === state.domain) && (!state.outcome || r.result === state.outcome);
     });
     if (!rows.length) { noteRow(tbody, 8, 'No unanswered questions match these filters.'); return; }
     tbody.replaceChildren();
@@ -513,11 +566,11 @@
       var td = document.createElement('td');
       var pill = document.createElement('span'); pill.className = 'kg-pill';
       var sw = document.createElement('i'); sw.className = 'kg-sw';
-      sw.style.background = color(r.outcome === 'Weak answer' ? 2 : 3);
-      pill.appendChild(sw); pill.appendChild(document.createTextNode(r.outcome));
+      sw.style.background = color(r.result === 'Weak answer' ? 2 : 3);
+      pill.appendChild(sw); pill.appendChild(document.createTextNode(r.result));
       td.appendChild(pill); tr.appendChild(td);
       cell(tr, r.form_offered);
-      cell(tr, r.escalated);
+      cell(tr, r.escalated_via);
       cell(tr, r.department);
       tbody.appendChild(tr);
     });
@@ -566,26 +619,11 @@
     escalated: function (r) { return (r.result === 'ServiceNow KB' || r.result === 'SharePoint only') && r.escalated_via !== 'No'; }
   };
   var RESULT_COLOR = { 'ServiceNow KB': 0, 'SharePoint only': 1, 'Weak answer': 2, 'No article found': 3 };
-  var drill = { card: '', scope: 'in', search: '' };
-
-  dash.calc('drill_count', {
-    inputs: ['questions'],
-    title: 'Rows behind each headline card',
-    description: 'Counts the typed messages that meet each headline card\u2019s criteria, so the drill-down list can be checked against the card.',
-    fn: function (questions) {
-      var answered = function (r) { return r.result === 'ServiceNow KB' || r.result === 'SharePoint only'; };
-      var tests = {
-        questions: function (r) { return r.knowledge === 'Yes'; },
-        answered: answered,
-        gaps: function (r) { return r.result === 'Weak answer' || r.result === 'No article found'; },
-        snow: function (r) { return r.result === 'ServiceNow KB'; },
-        escalated: function (r) { return answered(r) && r.escalated_via !== 'No'; }
-      };
-      return Object.keys(tests).map(function (card) {
-        return { card: card, rows: questions.filter(tests[card]).length };
-      });
-    }
-  });
+  var drill = { card: '', scope: 'in', search: '', pick: null };
+  CARDS.chart = function (r) {
+    var p = drill.pick;
+    return !!p && r.knowledge === 'Yes' && r[p.kind] === p.value && (!p.result || r.result === p.result);
+  };
 
   dash.draw('drill-n', function (el) {
     var c = dash.data('drill_count');
@@ -636,21 +674,154 @@
     });
   });
 
-  function openCard(card) {
-    drill.card = drill.card === card ? '' : card;
+  function showDrill(card, pick) {
+    drill.card = card; drill.pick = pick || null;
     drill.scope = 'in'; drill.search = '';
     document.querySelectorAll('button.kg-tile').forEach(function (b) {
       b.setAttribute('aria-expanded', String(b.dataset.card === drill.card));
     });
     document.querySelectorAll('.kg-why').forEach(function (w) { w.hidden = w.dataset.card !== drill.card; });
-    document.querySelectorAll('#drill-scope').forEach(function (sel) { sel.value = 'in'; });
+    document.querySelectorAll('#drill-scope').forEach(function (sel) { sel.value = 'in'; sel.hidden = drill.card === 'chart'; });
     document.querySelectorAll('#drill-search').forEach(function (inp) { inp.value = ''; });
     document.querySelectorAll('#drill').forEach(function (panel) {
       panel.hidden = !drill.card;
       if (drill.card) panel.scrollIntoView({ block: 'nearest', behavior: 'auto' });
     });
-    if (drill.card) { dash.draw('num'); dash.draw('drill-n'); dash.draw('drill-body'); }
+    if (drill.card) {
+      ['num', 'drill-n', 'drill-what', 'drill-pick-n', 'drill-body'].forEach(function (name) { dash.draw(name); });
+    }
   }
+  function openCard(card) { showDrill(drill.card === card ? '' : card, null); }
+  function openPick(pick) { showDrill('chart', pick); }
+
+  dash.draw('drill-what', function (el) { el.textContent = drill.pick ? drill.pick.label : '—'; });
+
+  dash.draw('drill-pick-n', function (el) {
+    var p = drill.pick;
+    if (!p) { el.textContent = '—'; return; }
+    var src = dash.data(p.source);
+    var row = src.status === 'ok' ? src.data.filter(function (r) { return r[p.kind] === p.value; })[0] : null;
+    var b = document.createElement('b');
+    b.setAttribute('data-source', p.source);
+    b.setAttribute('data-field', p.key);
+    b.setAttribute('data-where', p.kind + '=' + encodeURIComponent(p.value));
+    b.textContent = row ? fmt(row[p.key]) : '—';
+    el.replaceChildren(b);
+  });
+
+  // ---- Data source: which file is loaded, and replacing it with a fresh export
+  var sourceInfo = null;
+  var SOURCE_DOC = 'datasets/interactions';
+  var whenFmt = d3.utcFormat('%b %-d, %Y');
+  function useCap(name) {
+    return window.claude && claude.use ? claude.use(name).catch(function () { return null; }) : Promise.resolve(null);
+  }
+  function readSourceInfo() {
+    useCap('db').then(function (db) { return db ? db.doc(SOURCE_DOC).get() : null; }).then(function (snap) {
+      var d = snap && snap.exists ? snap.data() : null;
+      if (d) { sourceInfo = { name: d.source && d.source.name, at: d.updated && d.updated.at }; dash.draw('source-file'); dash.draw('source-when'); }
+    }).catch(function () { /* the sentence keeps its dash */ });
+  }
+  dash.draw('source-file', function (el) { el.textContent = sourceInfo && sourceInfo.name ? String(sourceInfo.name) : '—'; });
+  dash.draw('source-when', function (el) {
+    var t = sourceInfo && sourceInfo.at ? new Date(sourceInfo.at) : null;
+    el.textContent = t && !isNaN(t) ? whenFmt(t) : '—';
+  });
+  readSourceInfo();
+
+  function parseCsv(text) {
+    if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+    var table = [], rec = [], field = '', quoted = false;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      if (quoted) {
+        if (ch === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else quoted = false; } else field += ch;
+      } else if (ch === '"') quoted = true;
+      else if (ch === ',') { rec.push(field); field = ''; }
+      else if (ch === '\n' || ch === '\r') {
+        if (ch === '\r' && text[i + 1] === '\n') i++;
+        rec.push(field); field = '';
+        if (rec.length > 1 || rec[0] !== '') table.push(rec);
+        rec = [];
+      } else field += ch;
+    }
+    if (field !== '' || rec.length) { rec.push(field); table.push(rec); }
+    return table;
+  }
+  function prepareExport(text) {
+    var table = parseCsv(text);
+    if (table.length < 2) throw new Error('That file has no rows.');
+    var header = table[0].map(function (h) { return h.trim(); });
+    var need = ['Timestamp', 'Conversation ID', 'Interaction Type', 'Interaction Content', 'Bot Response', 'Unsuccessful Plugins', 'Plugin Served', 'Content Item Name', 'Content Item URL', 'Interaction ID'];
+    var missing = need.filter(function (n) { return header.indexOf(n) < 0; });
+    if (missing.length) throw new Error('That is not a Raw Interactions export. Missing column: ' + missing[0] + '.');
+    var keep = [];
+    header.forEach(function (h, k) { if (h !== 'User Email' && h !== 'User ID') keep.push(k); });
+    var ts = header.indexOf('Timestamp'), stamps = [];
+    var quote = function (v) { v = v == null ? '' : String(v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+    var lines = table.map(function (r, n) {
+      if (n && r[ts]) stamps.push(r[ts]);
+      return keep.map(function (k) { return quote(n ? r[k] : header[k]); }).join(',');
+    });
+    stamps.sort();
+    return { csv: lines.join('\n') + '\n', rows: table.length - 1, start: (stamps[0] || '').slice(0, 10), end: (stamps[stamps.length - 1] || '').slice(0, 10) };
+  }
+
+  dash.draw('upload', {
+    mount: function (el) {
+      var msg = document.createElement('p'); msg.className = 'kg-upload-msg';
+      var pickLabel = document.createElement('label'); pickLabel.className = 'kg-btn';
+      var input = document.createElement('input'); input.type = 'file'; input.accept = '.csv,text/csv'; input.id = 'source-file-input';
+      pickLabel.appendChild(document.createTextNode('Upload a fresh CSV export')); pickLabel.appendChild(input);
+      var row = document.createElement('div'); row.className = 'kg-btn-row'; row.hidden = true;
+      var go = document.createElement('button'); go.type = 'button'; go.className = 'kg-btn'; go.textContent = 'Replace the data';
+      var cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'kg-btn kg-btn-quiet'; cancel.textContent = 'Cancel';
+      row.appendChild(go); row.appendChild(cancel);
+      pickLabel.hidden = true;
+      msg.textContent = 'Checking whether you can replace the export…';
+      el.replaceChildren(pickLabel, row, msg);
+      var pending = null, assets = null;
+      function idle(text) { pending = null; input.value = ''; row.hidden = true; pickLabel.hidden = !assets; go.disabled = false; msg.textContent = text; }
+      useCap('assets').then(function (a) {
+        assets = a;
+        idle(a ? 'CSV exported from Assistant Insights, Raw Interactions.' : 'Only editors of this dashboard can replace the export.');
+      });
+      input.addEventListener('change', function () {
+        var file = input.files && input.files[0];
+        if (!file) return;
+        msg.textContent = 'Reading ' + file.name + '…';
+        file.text().then(function (text) {
+          var p = prepareExport(text);
+          pending = { name: file.name, blob: new Blob([p.csv], { type: 'text/csv' }) };
+          pickLabel.hidden = true; row.hidden = false;
+          msg.textContent = file.name + ' holds ' + fmt(p.rows) + ' interactions from ' + p.start + ' to ' + p.end + '. Replacing changes every number on this page for everyone who can open it.';
+        }).catch(function (err) { idle((err && err.message) || 'That file could not be read.'); });
+      });
+      cancel.addEventListener('click', function () { idle('Nothing was changed.'); });
+      go.addEventListener('click', function () {
+        if (!pending || !assets) return;
+        var job = pending, at = new Date().toISOString();
+        go.disabled = true; msg.textContent = 'Saving ' + job.name + '…';
+        Promise.all([assets.upload(job.blob, { type: 'text/csv' }), useCap('db')]).then(function (got) {
+          if (!got[1]) throw new Error('The dashboard store is not available.');
+          return got[1].doc(SOURCE_DOC).update({
+            source: { kind: 'file', url: '/_blob/' + got[0].id, name: job.name, format: 'csv' },
+            updated: { at: at, by: 'Uploaded on the dashboard' }
+          });
+        }).then(function () {
+          sourceInfo = { name: job.name, at: at };
+          dash.draw('source-file'); dash.draw('source-when');
+          idle('Saved. The page now shows ' + job.name + '. If the numbers have not changed, reload the page.');
+          dash.refresh('interactions');
+        }).catch(function (err) {
+          idle('That was not saved' + (err && (err.code || err.message) ? ' (' + (err.code || err.message) + ')' : '') + '. An editor can also replace the file from Sources.');
+        });
+      });
+      return {};
+    },
+    update: function () {}
+  });
+
   document.querySelectorAll('button.kg-tile').forEach(function (b) {
     b.addEventListener('click', function () { openCard(b.dataset.card); });
   });
