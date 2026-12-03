@@ -89,6 +89,17 @@
   .kg-chart svg .kg-hit:focus-visible, .kg-seg:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 1px; }
   .kg-seg { cursor: pointer; }
   .kg button.kg-bar-label { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+
+  .kg-proposals { display: flex; flex-direction: column; gap: var(--cds-gap-md); min-height: 200px; }
+  .kg-prop { display: grid; grid-template-columns: 2.2rem minmax(0, 1fr); gap: var(--cds-gap-md); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); background: var(--color-panel); }
+  .kg-prop-rank { font-family: var(--font-anthropic-serif); font-size: var(--cds-font-size-title); line-height: 1; color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
+  .kg-prop-main { display: flex; flex-direction: column; gap: var(--cds-gap-sm); min-width: 0; }
+  .kg-prop-main h3 { margin: 0; font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); text-wrap: balance; }
+  .kg-prop-meta, .kg-prop-stats { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs) var(--cds-gap-md); align-items: center; }
+  .kg-prop-summary { line-height: 1.5; max-width: 76ch; }
+  .kg-prop-stats b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
+  .kg button.kg-linkbtn { font: inherit; color: var(--color-fg); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+  .kg-prop-actions { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm) var(--cds-gap-md); align-items: center; font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
 </style>
 
 <div class="kg">
@@ -192,6 +203,11 @@
         <li>No article found: Enterprise Search is under Unsuccessful Plugins, no document link was cited, and nothing was served except a handoff, a form or a live agent offer.</li>
       </ul>
       <p>The week is the Monday-start week of the message's timestamp in UTC. The domain is Moveworks' Conversation Domain, which Moveworks assigns to a whole conversation, so every message in a conversation shares it.</p>
+      <p class="kg-muted">Rows that meet this selection: <span data-draw="drill-pick-n">—</span></p>
+    </div>
+    <div class="kg-why" data-card="proposal" hidden>
+      <h3>Article proposal: <span data-draw="drill-what">—</span></h3>
+      <p>These are the unanswered questions grouped under this proposal. Every row had no article found or got a weak answer. A question is grouped here when it was assigned during the review of the Nov 3 to Dec 2, 2026 export, or when its text matches the proposal's keywords, which is how questions in a newer export are picked up. Each question belongs to one proposal at most. The keyword pattern for each proposal is listed in Sources under "Article proposals".</p>
       <p class="kg-muted">Rows that meet this selection: <span data-draw="drill-pick-n">—</span></p>
     </div>
     <div class="kg-controls">
@@ -321,6 +337,13 @@
     </div>
   </section>
 
+  <section class="kg-section" id="proposals">
+    <h2 id="proposals-heading">Articles to write first</h2>
+    <p class="kg-lede">These <b data-draw="ptotal" data-source="proposal_totals" data-field="proposals" data-row="0">—</b> proposed articles would address <b data-draw="ptotal" data-source="proposal_totals" data-field="covered" data-row="0">—</b> of the <b data-draw="ptotal" data-source="proposal_totals" data-field="gaps" data-row="0">—</b> unanswered questions (<b data-draw="ptotal" data-source="proposal_totals" data-field="covered_pct" data-row="0">—</b>%). They are ranked by how many unanswered questions each one would settle.</p>
+    <p class="kg-muted">Claude grouped the unanswered questions from the Nov 3 to Dec 2, 2026 export into these proposals and drafted each article on Dec 3, 2026 from SharePoint documents and Microsoft documentation. The counts update when a new export is uploaded, because questions are matched to a proposal by keyword. The proposals and the draft text do not update by themselves. Each draft is a starting point for its owner and lists the facts to confirm before publishing.</p>
+    <div class="kg-proposals" id="proposals-list" data-draw="proposals" data-source="proposals_ranked"></div>
+  </section>
+
   <details id="definitions">
     <summary>How these numbers are defined</summary>
     <dl>
@@ -335,6 +358,7 @@
 </div>
 
 <script src="calcs.js"></script>
+<script src="docx.js"></script>
 <script>
 (function () {
   var SERIES = [
@@ -622,8 +646,10 @@
   var drill = { card: '', scope: 'in', search: '', pick: null };
   CARDS.chart = function (r) {
     var p = drill.pick;
+    if (p && p.ids) return !!p.ids[r.id];
     return !!p && r.knowledge === 'Yes' && r[p.kind] === p.value && (!p.result || r.result === p.result);
   };
+  CARDS.proposal = CARDS.chart;
 
   dash.draw('drill-n', function (el) {
     var c = dash.data('drill_count');
@@ -681,7 +707,7 @@
       b.setAttribute('aria-expanded', String(b.dataset.card === drill.card));
     });
     document.querySelectorAll('.kg-why').forEach(function (w) { w.hidden = w.dataset.card !== drill.card; });
-    document.querySelectorAll('#drill-scope').forEach(function (sel) { sel.value = 'in'; sel.hidden = drill.card === 'chart'; });
+    document.querySelectorAll('#drill-scope').forEach(function (sel) { sel.value = 'in'; sel.hidden = drill.card === 'chart' || drill.card === 'proposal'; });
     document.querySelectorAll('#drill-search').forEach(function (inp) { inp.value = ''; });
     document.querySelectorAll('#drill').forEach(function (panel) {
       panel.hidden = !drill.card;
@@ -692,7 +718,7 @@
     }
   }
   function openCard(card) { showDrill(drill.card === card ? '' : card, null); }
-  function openPick(pick) { showDrill('chart', pick); }
+  function openPick(pick) { showDrill(pick.ids ? 'proposal' : 'chart', pick); }
 
   dash.draw('drill-what', function (el) { el.textContent = drill.pick ? drill.pick.label : '—'; });
 
@@ -707,6 +733,89 @@
     b.setAttribute('data-where', p.kind + '=' + encodeURIComponent(p.value));
     b.textContent = row ? fmt(row[p.key]) : '—';
     el.replaceChildren(b);
+  });
+
+  // ---- Article proposals
+  dash.draw('ptotal', function (el) {
+    var t = dash.data('proposal_totals');
+    var row = t.status === 'ok' && t.data ? t.data[0] : null;
+    var v = row ? row[el.dataset.field] : null;
+    el.textContent = v == null ? '—' : fmt(v);
+  });
+
+  function saveDraft(row, status) {
+    var props = dash.data('proposals'), qs = dash.data('questions'), sum = dash.data('summary');
+    var stored = props.status === 'ok' ? props.data.filter(function (p) { return p.key === row.key; })[0] : null;
+    var article = null;
+    try { article = stored ? JSON.parse(stored.article_json) : null; } catch (e) { article = null; }
+    if (!article) { status.textContent = 'The draft for this proposal is missing.'; return; }
+    var ids = {};
+    String(row.question_ids || '').split(' ').forEach(function (id) { if (id) ids[id] = 1; });
+    var asked = qs.status === 'ok' ? qs.data.filter(function (q) { return ids[q.id]; }).map(function (q) { return q.question; }) : [];
+    var s = sum.status === 'ok' && sum.data[0] ? sum.data[0] : null;
+    var bytes = window.kgDocx.build(article, {
+      owner: row.owner, domain: row.domain, generated: dayFmt(new Date()),
+      basis: 'Moveworks Raw Interactions export' + (sourceInfo && sourceInfo.name ? ' ' + sourceInfo.name : '') + (s ? ', ' + s.period_start + ' to ' + s.period_end : ''),
+      questions: asked
+    });
+    var name = 'KB draft - ' + String(article.title || row.title).replace(/[^A-Za-z0-9 ,&()-]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90) + '.docx';
+    status.textContent = 'Preparing the Word document…';
+    useCap('downloads').then(function (downloads) {
+      if (!downloads) throw { code: 'unavailable' };
+      return downloads.save({ filename: name, data: new Blob([bytes]) });
+    }).then(function () { status.textContent = 'Saved as ' + name + '.'; })
+      .catch(function (err) {
+        var code = err && err.code;
+        status.textContent = code === 'declined' ? 'Nothing was saved.' :
+          code === 'rate_limited' ? 'Another save is still open. Try again in a moment.' :
+          'Word documents cannot be saved from this view. Open the dashboard in claude.ai and try again.';
+      });
+  }
+
+  dash.draw('proposals', function (el) {
+    var src = dash.data('proposals_ranked');
+    if (src.status === 'loading') { note(el, 'Loading…'); return; }
+    if (src.status !== 'ok' || !src.data) { note(el, "The proposals couldn't load."); return; }
+    if (!src.data.length) { note(el, 'No article proposals have been written yet.'); return; }
+    el.replaceChildren();
+    src.data.forEach(function (r, i) {
+      var where = 'key=' + encodeURIComponent(r.key);
+      var card = document.createElement('article'); card.className = 'kg-prop'; card.id = 'proposal-' + r.key;
+      var rank = document.createElement('div'); rank.className = 'kg-prop-rank'; rank.textContent = String(i + 1);
+      var main = document.createElement('div'); main.className = 'kg-prop-main';
+      var h = document.createElement('h3'); h.textContent = r.title;
+      var meta = document.createElement('div'); meta.className = 'kg-prop-meta';
+      [r.domain, 'Suggested owner: ' + r.owner].forEach(function (t) { var sp = document.createElement('span'); sp.textContent = t; meta.appendChild(sp); });
+      var sumP = document.createElement('p'); sumP.className = 'kg-prop-summary'; sumP.textContent = r.summary;
+      var stats = document.createElement('div'); stats.className = 'kg-prop-stats';
+      var stat = function (field, label) {
+        var sp = document.createElement('span'), b = document.createElement('b');
+        b.setAttribute('data-source', 'proposals_ranked'); b.setAttribute('data-field', field); b.setAttribute('data-where', where);
+        b.textContent = fmt(r[field]);
+        sp.appendChild(b); sp.appendChild(document.createTextNode(' ' + label));
+        return sp;
+      };
+      var open = document.createElement('button'); open.type = 'button'; open.className = 'kg-linkbtn';
+      open.appendChild(stat('questions', 'unanswered questions'));
+      open.addEventListener('click', function () {
+        var ids = {};
+        String(r.question_ids || '').split(' ').forEach(function (id) { if (id) ids[id] = 1; });
+        openPick({ ids: ids, kind: 'key', value: r.key, key: 'questions', source: 'proposals_ranked', label: r.title });
+      });
+      stats.appendChild(open);
+      stats.appendChild(stat('escalated', 'escalated'));
+      stats.appendChild(stat('conversations', 'conversations'));
+      stats.appendChild(stat('sources', 'sources used'));
+      stats.appendChild(stat('to_confirm', 'facts for the owner to confirm'));
+      var actions = document.createElement('div'); actions.className = 'kg-prop-actions';
+      var gen = document.createElement('button'); gen.type = 'button'; gen.className = 'kg-btn'; gen.textContent = 'Generate Word draft';
+      var status = document.createElement('span');
+      gen.addEventListener('click', function () { saveDraft(r, status); });
+      actions.appendChild(gen); actions.appendChild(status);
+      [h, meta, sumP, stats, actions].forEach(function (n) { main.appendChild(n); });
+      card.appendChild(rank); card.appendChild(main);
+      el.appendChild(card);
+    });
   });
 
   // ---- Data source: which file is loaded, and replacing it with a fresh export

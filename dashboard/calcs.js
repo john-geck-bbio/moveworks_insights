@@ -271,3 +271,43 @@ dash.calc('drill_count', {
     });
   }
 });
+
+dash.calc('proposals_ranked', {
+  inputs: ['proposals', 'questions'],
+  title: 'Article proposals ranked by unanswered questions',
+  description: 'Matches each unanswered question to at most one article proposal, by the question IDs assigned in the review or by the proposal\u2019s keyword pattern, then ranks proposals by how many questions they would settle.',
+  fn: function (proposals, questions) {
+    var gaps = questions.filter(function (q) { return q.result === 'Weak answer' || q.result === 'No article found'; });
+    var taken = {};
+    var set = function (text) { var o = {}; String(text || '').split(' ').forEach(function (id) { if (id) o[id] = 1; }); return o; };
+    return proposals.map(function (p) {
+      var ids = set(p.ids), skip = set(p.exclude_ids), pattern = null, article = {};
+      try { pattern = p.match ? new RegExp(p.match, 'i') : null; } catch (e) { pattern = null; }
+      try { article = JSON.parse(p.article_json || '{}'); } catch (e) { article = {}; }
+      var matched = gaps.filter(function (q) {
+        return !taken[q.id] && !skip[q.id] && (ids[q.id] || (pattern && pattern.test(q.question)));
+      });
+      var convs = {};
+      matched.forEach(function (q) { taken[q.id] = 1; convs[q.conversation] = 1; });
+      return {
+        key: p.key, title: article.title || p.title, domain: p.domain, owner: p.owner, summary: article.summary || '',
+        questions: matched.length,
+        escalated: matched.filter(function (q) { return q.escalated_via !== 'No'; }).length,
+        conversations: Object.keys(convs).length,
+        sources: (article.sources || []).length, to_confirm: (article.open_questions || []).length,
+        question_ids: matched.map(function (q) { return q.id; }).join(' ')
+      };
+    }).sort(function (a, b) { return b.questions - a.questions || (a.key < b.key ? -1 : 1); });
+  }
+});
+
+dash.calc('proposal_totals', {
+  inputs: ['proposals_ranked', 'questions'],
+  title: 'Unanswered questions covered by the proposals',
+  description: 'How many of the unanswered questions fall under one of the article proposals.',
+  fn: function (ranked, questions) {
+    var gaps = questions.filter(function (q) { return q.result === 'Weak answer' || q.result === 'No article found'; }).length;
+    var covered = ranked.reduce(function (n, r) { return n + r.questions; }, 0);
+    return [{ proposals: ranked.length, covered: covered, gaps: gaps, covered_pct: gaps ? Math.round(100 * covered / gaps) : 0 }];
+  }
+});
