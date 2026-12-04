@@ -272,6 +272,17 @@ dash.calc('drill_count', {
   }
 });
 
+dash.loader('proposals', {
+  description: 'Reads the stored article proposals: one row per proposed article with its keyword pattern, assigned question IDs and draft content.',
+  fn: function (ctx) {
+    var a = ctx.answer;
+    if (typeof a === 'string') a = JSON.parse(a);
+    if (a && !Array.isArray(a) && Array.isArray(a.rows)) a = a.rows;
+    if (!Array.isArray(a)) throw new Error('The proposals file is not a list of proposals.');
+    return a;
+  }
+});
+
 dash.calc('proposals_ranked', {
   inputs: ['proposals', 'questions'],
   title: 'Article proposals ranked by unanswered questions',
